@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SOCT — Spaceflight Operational Cognitive Task</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-void:#04060b;
+    --bg-panel:#0a0f1c;
+    --bg-panel-2:#0d1526;
+    --bg-inset:#070b15;
+    --line:#1b2940;
+    --line-bright:#2c4368;
+    --cyan:#5fd8e6;
+    --cyan-dim:#2d6b75;
+    --green:#3fdd8a;
+    --amber:#ffba4d;
+    --red:#ff5c5c;
+    --blue:#4fa3ff;
+    --text:#d9e6f5;
+    --text-dim:#6a82a3;
+    --text-faint:#3a4a66;
+    --circ:251.2;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 50% -10%, #0c1830 0%, transparent 55%),
+      repeating-linear-gradient(0deg, rgba(95,216,230,0.025) 0px, rgba(95,216,230,0.025) 1px, transparent 1px, transparent 28px),
+      repeating-linear-gradient(90deg, rgba(95,216,230,0.025) 0px, rgba(95,216,230,0.025) 1px, transparent 1px, transparent 28px),
+      var(--bg-void);
+    color:var(--text);
+    font-family:'JetBrains Mono', monospace;
+    min-height:100vh;
+    padding:22px 16px 40px;
+  }
+  .app{max-width:1320px;margin:0 auto;}
+
+  /* ---------- TOPBAR ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:18px; flex-wrap:wrap;
+    padding-bottom:16px; margin-bottom:18px;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:baseline; gap:12px;}
+  .brand .mark{
+    font-family:'Orbitron', sans-serif; font-weight:900; font-size:26px;
+    letter-spacing:2px; color:var(--cyan);
+    text-shadow:0 0 18px rgba(95,216,230,0.45);
+  }
+  .brand .full{
+    font-size:10.5px; letter-spacing:1.5px; color:var(--text-dim); text-transform:uppercase;
+  }
+  .clockblock{display:flex; align-items:center; gap:26px;}
+  .clock-item{text-align:center;}
+  .clock-item .label{font-size:9.5px; letter-spacing:1.5px; color:var(--text-faint); text-transform:uppercase;}
+  .clock-item .value{font-family:'Orbitron',sans-serif; font-size:21px; font-weight:700; color:var(--text); letter-spacing:1px;}
+  .clock-item .value.timer{color:var(--cyan);}
+  .blockdots{display:flex; gap:5px; justify-content:center; margin-top:5px;}
+  .blockdots span{width:6px;height:6px;border-radius:1px;background:var(--line-bright);}
+  .blockdots span.done{background:var(--cyan-dim);}
+  .blockdots span.active{background:var(--cyan); box-shadow:0 0 6px var(--cyan);}
+
+  .rightcluster{display:flex; align-items:center; gap:16px;}
+  .subj{font-size:11px; color:var(--text-dim); text-align:right; line-height:1.5;}
+  .subj b{color:var(--text); font-weight:600;}
+  .rec{display:flex; align-items:center; gap:7px; font-size:10.5px; letter-spacing:1.5px; color:var(--text-dim);}
+  .rec-dot{width:8px;height:8px;border-radius:50%; background:var(--text-faint); flex-shrink:0;}
+  .rec-dot.live{background:var(--red); box-shadow:0 0 9px var(--red); animation:pulse-dot 1.15s ease-in-out infinite;}
+  @keyframes pulse-dot{0%,100%{opacity:1;}50%{opacity:.2;}}
+
+  .ctrls{display:flex; gap:8px;}
+  .btn{
+    font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:1.2px;
+    text-transform:uppercase; color:var(--text-dim); background:var(--bg-panel-2);
+    border:1px solid var(--line-bright); padding:8px 13px; cursor:pointer;
+    transition:all .15s ease;
+  }
+  .btn:hover:not(:disabled){color:var(--cyan); border-color:var(--cyan-dim); background:#0e1a30;}
+  .btn:disabled{opacity:.35; cursor:default;}
+  .btn.primary{color:var(--green); border-color:#1f5e3f;}
+  .btn.primary:hover:not(:disabled){border-color:var(--green); background:#0c1f17;}
+
+  /* ---------- GRID / PANELS ---------- */
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .panel{
+    background:var(--bg-panel); border:1px solid var(--line); position:relative;
+    padding:16px 18px 18px;
+  }
+  .panel::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, var(--accent,var(--cyan)) 0%, transparent 75%);
+    opacity:.7;
+  }
+  .m1{ --accent:var(--cyan); }
+  .m2{ --accent:var(--green); }
+  .m3{ grid-column:1 / span 2; --accent:var(--red); }
+
+  .phead{margin-bottom:12px;}
+  .eyebrow{font-size:9.5px; letter-spacing:2px; color:var(--accent); text-transform:uppercase; opacity:.9;}
+  .ptitle{font-family:'Orbitron',sans-serif; font-size:14.5px; font-weight:700; letter-spacing:1px; margin-top:3px;}
+  .psub{font-size:10px; color:var(--text-dim); margin-top:3px; letter-spacing:.3px;}
+
+  /* ---------- MODULE 1 ---------- */
+  .m1-body{display:flex; gap:16px;}
+  .m1-stage{
+    background:var(--bg-inset); border:1px solid var(--line); flex-shrink:0;
+    width:230px; height:230px; position:relative;
+  }
+  .m1-readouts{flex:1; display:flex; flex-direction:column; justify-content:center; gap:14px;}
+  .ro-row{display:flex; justify-content:space-between; align-items:baseline; font-size:11px;}
+  .ro-row .k{color:var(--text-faint); letter-spacing:1px;}
+  .ro-row .v{color:var(--text); font-weight:600; font-size:13px;}
+  .ro-row .v.err-ok{color:var(--green);}
+  .ro-row .v.err-warn{color:var(--amber);}
+  .ro-row .v.err-bad{color:var(--red);}
+  .errbar{height:5px; background:var(--bg-inset); border:1px solid var(--line); margin-top:6px; overflow:hidden;}
+  .errbar i{display:block; height:100%; width:0%; background:var(--green); transition:width .25s linear, background .25s linear;}
+  .m1-hint{font-size:9.5px; color:var(--text-faint); letter-spacing:.5px; margin-top:4px; line-height:1.5;}
+  .m1-hint kbd{color:var(--cyan); border:1px solid var(--line-bright); padding:1px 5px; border-radius:2px; font-size:9px;}
+
+  /* ---------- MODULE 2 ---------- */
+  .m2-body{display:flex; flex-direction:column; gap:10px;}
+  .feed{
+    background:var(--bg-inset); border:1px solid var(--line);
+    height:230px; overflow:hidden; padding:8px 12px; display:flex; flex-direction:column; justify-content:flex-end;
+  }
+  .feed-line{font-size:11.5px; padding:1.5px 0; color:var(--text-dim); white-space:nowrap; display:flex; gap:10px;}
+  .feed-line .code{color:var(--text-faint); width:90px; flex-shrink:0;}
+  .feed-line .val{width:54px; flex-shrink:0;}
+  .feed-line .stat{color:var(--text-faint);}
+  .feed-line.flagged{outline:1px solid var(--green);}
+  .m2-foot{display:flex; justify-content:space-between; align-items:center;}
+  .f1-prompt{font-size:10px; letter-spacing:1px; color:var(--text-dim);}
+  .f1-prompt kbd{color:var(--green); border:1px solid var(--line-bright); padding:1px 6px; border-radius:2px; font-size:9.5px;}
+  .m2-stats{display:flex; gap:14px; font-size:10px; color:var(--text-dim);}
+  .m2-stats b{color:var(--text); font-size:12px;}
+
+  /* ---------- MODULE 3 ---------- */
+  .m3-body{display:flex; gap:24px; align-items:stretch;}
+  .legend{font-size:10px; color:var(--text-dim); line-height:2.1; min-width:190px;}
+  .legend .lg{display:flex; align-items:center; gap:8px;}
+  .swatch{width:10px;height:10px; flex-shrink:0;}
+  .swatch.go{background:var(--green); clip-path:polygon(50% 0,0 100%,100% 100%);}
+  .swatch.go2{background:var(--blue);}
+  .swatch.nogo{background:var(--red); border-radius:50%;}
+  .swatch.nogo2{background:var(--amber); transform:rotate(45deg);}
+
+  .esop-stage{
+    flex-shrink:0; width:170px; height:170px; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .esop-stage svg{position:absolute; inset:0; width:100%; height:100%;}
+  #ringCircle{fill:none; stroke-width:4; stroke-linecap:round; transform:rotate(-90deg); transform-origin:50% 50%;}
+  .stim-icon{position:relative; width:54px; height:54px; display:flex; align-items:center; justify-content:center;}
+  .cuewrap{position:absolute; bottom:-26px; left:0; right:0; text-align:center;}
+  #cueText{font-size:10.5px; letter-spacing:2px; color:var(--text-dim);}
+
+  .m3-right{flex:1; display:flex; flex-direction:column; justify-content:space-between;}
+  #spaceFeedback{
+    font-family:'Orbitron',sans-serif; font-size:17px; font-weight:700; letter-spacing:1px;
+    height:24px; opacity:0; transition:opacity .15s ease;
+  }
+  .statsgrid{display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:auto;}
+  .stat-box{background:var(--bg-inset); border:1px solid var(--line); padding:9px 10px;}
+  .stat-box .sk{font-size:9px; letter-spacing:1px; color:var(--text-faint); text-transform:uppercase;}
+  .stat-box .sv{font-family:'Orbitron',sans-serif; font-size:18px; font-weight:700; margin-top:3px;}
+  .sv.hits{color:var(--green);} .sv.miss{color:var(--text-dim);} .sv.false{color:var(--red);}
+  .sv.inhib{color:var(--cyan);} .sv.rt{color:var(--text);}
+  .m3-instr{font-size:9.5px; color:var(--text-faint); letter-spacing:.4px; margin-top:10px;}
+
+  /* ---------- FOOTER ---------- */
+  .statusbar{
+    margin-top:16px; padding-top:12px; border-top:1px solid var(--line);
+    display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;
+    font-size:10px; color:var(--text-faint); letter-spacing:.6px;
+  }
+  .statusbar span b{color:var(--text-dim);}
+  .composite{color:var(--cyan);}
+
+  @media(max-width:880px){
+    .grid{grid-template-columns:1fr;}
+    .m3{grid-column:1;}
+    .m1-body, .m3-body{flex-direction:column;}
+    .m1-stage, .esop-stage{margin:0 auto;}
+    .clockblock{gap:14px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark">SOCT</span>
+      <span class="full">Spaceflight Operational<br>Cognitive Task</span>
+    </div>
+
+    <div class="clockblock">
+      <div class="clock-item">
+        <div class="label">Block</div>
+        <div class="value" id="blockLabel">01 / 05</div>
+        <div class="blockdots" id="blockDots"></div>
+      </div>
+      <div class="clock-item">
+        <div class="label">Block Time</div>
+        <div class="value timer" id="blockTimer">02:00</div>
+      </div>
+      <div class="clock-item">
+        <div class="label">Session Elapsed</div>
+        <div class="value" id="sessionTimer">00:00</div>
+      </div>
+    </div>
+
+    <div class="rightcluster">
+      <div class="subj">
+        <div><b>SUBJ:</b> AT-07 &nbsp; <b>PROTO:</b> ISS-CUPOLA-3</div>
+        <div class="rec"><span class="rec-dot" id="recDot"></span> SESSION RECORDING</div>
+      </div>
+      <div class="ctrls">
+        <button class="btn primary" id="startBtn">Start</button>
+        <button class="btn" id="pauseBtn" disabled>Pause</button>
+        <button class="btn" id="resetBtn">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+
+    <!-- MODULE 1 -->
+    <section class="panel m1">
+      <div class="phead">
+        <div class="eyebrow">Module 01 // Canadarm Alignment</div>
+        <div class="ptitle">Spatial Orientation — Manual Docking Control</div>
+        <div class="psub">Null residual velocity with RCS — burns aren't perfectly clean</div>
+      </div>
+      <div class="m1-body">
+        <div class="m1-stage">
+          <svg viewBox="0 0 230 230" width="230" height="230">
+            <circle cx="115" cy="115" r="105" fill="none" stroke="#142036" stroke-width="1"/>
+            <circle cx="115" cy="115" r="72" fill="none" stroke="#142036" stroke-width="1"/>
+            <circle cx="115" cy="115" r="38" fill="none" stroke="#142036" stroke-width="1"/>
+            <line x1="6" y1="115" x2="224" y2="115" stroke="#142036" stroke-width="1"/>
+            <line x1="115" y1="6" x2="115" y2="224" stroke="#142036" stroke-width="1"/>
+
+            <g id="targetGroup">
+              <line x1="85" y1="115" x2="145" y2="115" stroke="#5fd8e6" stroke-width="2.5"/>
+              <line x1="115" y1="85" x2="115" y2="145" stroke="#5fd8e6" stroke-width="2.5"/>
+              <circle cx="115" cy="115" r="5" fill="none" stroke="#5fd8e6" stroke-width="2"/>
+              <path d="M70,70 L70,84 M70,70 L84,70" stroke="#5fd8e6" stroke-width="2" fill="none"/>
+              <path d="M160,70 L160,84 M160,70 L146,70" stroke="#5fd8e6" stroke-width="2" fill="none"/>
+              <path d="M70,160 L70,146 M70,160 L84,160" stroke="#5fd8e6" stroke-width="2" fill="none"/>
+              <path d="M160,160 L160,146 M160,160 L146,160" stroke="#5fd8e6" stroke-width="2" fill="none"/>
+            </g>
+
+            <g id="capsuleGroup" transform="translate(180,60)">
+              <line id="velVector" x1="0" y1="0" x2="0" y2="0" stroke="#ffba4d" stroke-width="1.5" opacity="0.6"/>
+              <circle r="9" fill="none" stroke="#ffba4d" stroke-width="2"/>
+              <circle r="2.5" fill="#ffba4d"/>
+              <text x="0" y="-14" text-anchor="middle" fill="#ffba4d" font-size="9" font-family="JetBrains Mono">CAP-2</text>
+            </g>
+          </svg>
+        </div>
+        <div class="m1-readouts">
+          <div class="ro-row"><span class="k">RANGE TO PORT</span><span class="v" id="rangeVal">0.0 M</span></div>
+          <div class="ro-row"><span class="k">CLOSURE RATE</span><span class="v" id="closureVal">0.0 M/S</span></div>
+          <div>
+            <div class="ro-row"><span class="k">ALIGNMENT ERROR</span><span class="v" id="errorVal">±0.0 M</span></div>
+            <div class="errbar"><i id="errorBar"></i></div>
+          </div>
+          <div class="m1-hint">FIRE RCS WITH <kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&larr;</kbd><kbd>&rarr;</kbd> &nbsp;— burns are imprecise, expect overshoot</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 2 -->
+    <section class="panel m2">
+      <div class="phead">
+        <div class="eyebrow">Module 02 // Telemetry Stream</div>
+        <div class="ptitle">Selective Attention — Data Filtering</div>
+        <div class="psub">Ignore NOMINAL/STABLE — flag ABERRANT readings only</div>
+      </div>
+      <div class="m2-body">
+        <div class="feed" id="telemetryFeed"></div>
+        <div class="m2-foot">
+          <div class="f1-prompt">FLAG ANOMALY <kbd>ENTER</kbd> <kbd>TAB</kbd></div>
+          <div class="m2-stats">
+            <span>FLAGGED <b id="t-flagged">0</b></span>
+            <span>MISSED <b id="t-missed">0</b></span>
+            <span>FALSE <b id="t-false">0</b></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODULE 3 -->
+    <section class="panel m3">
+      <div class="phead">
+        <div class="eyebrow">Module 03 // Emergency System Override Protocol (ESOP)</div>
+        <div class="ptitle">Response Inhibition — Go / NoGo</div>
+        <div class="psub">New stimulus every 800ms — 75% Go / 25% NoGo</div>
+      </div>
+      <div class="m3-body">
+        <div class="legend">
+          <div class="lg"><span class="swatch go"></span> Go — Flight Vector</div>
+          <div class="lg"><span class="swatch nogo"></span> NoGo — Pressure Recharge</div>
+          <div style="height:6px;"></div>
+          <div class="lg">RESPOND: <kbd style="color:var(--green);border:1px solid var(--line-bright);padding:1px 6px;border-radius:2px;">SPACE</kbd></div>
+          <div class="lg" style="opacity:.7;">active window: 600ms</div>
+        </div>
+
+        <div class="esop-stage">
+          <svg viewBox="0 0 170 170">
+            <circle cx="85" cy="85" r="40" fill="none" stroke="#142036" stroke-width="4"/>
+            <circle id="ringCircle" cx="85" cy="85" r="40" stroke="var(--text-faint)" stroke-dasharray="251.2"/>
+          </svg>
+          <div class="stim-icon" id="stimIcon"></div>
+          <div class="cuewrap"><span id="cueText">STANDBY</span></div>
+        </div>
+
+        <div class="m3-right">
+          <div id="spaceFeedback">—</div>
+          <div class="statsgrid">
+            <div class="stat-box"><div class="sk">Hits</div><div class="sv hits" id="s-hits">0</div></div>
+            <div class="stat-box"><div class="sk">Misses</div><div class="sv miss" id="s-miss">0</div></div>
+            <div class="stat-box"><div class="sk">False Alarms</div><div class="sv false" id="s-false">0</div></div>
+            <div class="stat-box"><div class="sk">Correct Inhib.</div><div class="sv inhib" id="s-inhib">0</div></div>
+            <div class="stat-box"><div class="sk">Mean RT</div><div class="sv rt" id="s-rt">— ms</div></div>
+          </div>
+          <div class="m3-instr">Pause to freeze a frame for capture. All five blocks repeat continuously in this demo build.</div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="statusbar">
+    <span>STATUS: <b id="statusText">STANDBY</b></span>
+    <span>TELEMETRY ACCURACY: <b id="footTelAcc">—</b></span>
+    <span>ESOP ACCURACY: <b id="footEsopAcc">—</b></span>
+    <span class="composite">COMPOSITE SCORE: <b id="footComposite">—</b></span>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+  let running = false;
+  let timers = {};
+
+  /* ---------------- CLOCK / BLOCKS ---------------- */
+  const BLOCK_SECONDS = 120;
+  let blockIndex = 0;
+  let blockTimeLeft = BLOCK_SECONDS;
+  let sessionElapsed = 0;
+
+  const blockDotsEl = $('blockDots');
+  for(let i=0;i<5;i++){ const s=document.createElement('span'); blockDotsEl.appendChild(s); }
+
+  function fmt(sec){
+    const m = Math.floor(sec/60).toString().padStart(2,'0');
+    const s = Math.floor(sec%60).toString().padStart(2,'0');
+    return m+':'+s;
+  }
+  function renderClocks(){
+    $('blockLabel').textContent = String(blockIndex+1).padStart(2,'0')+' / 05';
+    $('blockTimer').textContent = fmt(blockTimeLeft);
+    $('sessionTimer').textContent = fmt(sessionElapsed);
+    [...blockDotsEl.children].forEach((d,i)=>{
+      d.className = i<blockIndex ? 'done' : (i===blockIndex ? 'active' : '');
+    });
+  }
+  function tickClock(){
+    sessionElapsed++;
+    blockTimeLeft--;
+    if(blockTimeLeft<=0){ blockIndex=(blockIndex+1)%5; blockTimeLeft=BLOCK_SECONDS; }
+    renderClocks();
+  }
+  renderClocks();
+
+  /* ---------------- MODULE 1: CANADARM / DOCKING ---------------- */
+  const targetGroup = $('targetGroup');
+  const capsuleGroup = $('capsuleGroup');
+  const velVector = $('velVector');
+  const MAX_RADIUS = 95;  // px — outer boundary of the approach corridor
+  const THRUST = 0.22;    // px/frame — nominal RCS impulse per keypress
+
+  let pos = {x:0,y:0};
+  let vel = {x:0,y:0};
+
+  function randomizePosition(){
+    const ang = Math.random()*Math.PI*2;
+    const r = 8 + Math.random()*14;
+    pos.x = Math.cos(ang)*r; pos.y = Math.sin(ang)*r;
+    // a small residual closing velocity, as if mid-approach — no ambient drift after this
+    const velAng = Math.random()*Math.PI*2;
+    const velMag = 0.12 + Math.random()*0.18;
+    vel.x = Math.cos(velAng)*velMag;
+    vel.y = Math.sin(velAng)*velMag;
+  }
+  randomizePosition();
+
+  function paintDocking(){
+    const dist = Math.hypot(pos.x,pos.y);
+    const rangeM = (dist/10).toFixed(1);
+    const closureM = (Math.hypot(vel.x,vel.y)*10).toFixed(1);
+    $('rangeVal').textContent = rangeM+' M';
+    $('closureVal').textContent = closureM+' M/S';
+    $('errorVal').textContent = '±'+rangeM+' M';
+    const pct = Math.min(100, dist/MAX_RADIUS*100).toFixed(0);
+    const bar = $('errorBar');
+    bar.style.width = pct+'%';
+    const errEl = $('errorVal');
+    if(dist<=15){ bar.style.background='var(--green)'; errEl.className='v err-ok'; }
+    else if(dist<=45){ bar.style.background='var(--amber)'; errEl.className='v err-warn'; }
+    else { bar.style.background='var(--red)'; errEl.className='v err-bad'; }
+  }
+  paintDocking();
+  capsuleGroup.setAttribute('transform', `translate(${(115+pos.x).toFixed(1)},${(115+pos.y).toFixed(1)})`);
+
+  function tickDocking(){
+    if(!running) return;
+    // no ambient drift — frictionless momentum, just like real free flight.
+    // the only thing that moves you is your own (imprecise) thrust.
+    pos.x += vel.x; pos.y += vel.y;
+    const dist = Math.hypot(pos.x,pos.y);
+    if(dist > MAX_RADIUS){
+      const scale = MAX_RADIUS/dist;
+      pos.x *= scale; pos.y *= scale;
+      vel.x *= 0.3; vel.y *= 0.3; // soft bump off the corridor wall — dissipates energy
+    }
+
+    capsuleGroup.setAttribute('transform', `translate(${(115+pos.x).toFixed(1)},${(115+pos.y).toFixed(1)})`);
+    velVector.setAttribute('x2', (vel.x*14).toFixed(1));
+    velVector.setAttribute('y2', (vel.y*14).toFixed(1));
+    paintDocking();
+    requestAnimationFrame(tickDocking);
+  }
+
+  document.addEventListener('keydown', e=>{
+    if(!running) return;
+    let dx=0, dy=0;
+    if(e.code==='ArrowUp'){ e.preventDefault(); dy=-1; }
+    else if(e.code==='ArrowDown'){ e.preventDefault(); dy=1; }
+    else if(e.code==='ArrowLeft'){ e.preventDefault(); dx=-1; }
+    else if(e.code==='ArrowRight'){ e.preventDefault(); dx=1; }
+    else return;
+    // RCS burns aren't perfectly clean: magnitude varies pulse to pulse and a little
+    // cross-axis jitter leaks in, so nulling velocity exactly takes a few taps —
+    // that imprecision is what causes the overshoot, not any external force.
+    const mag = THRUST * (0.8 + Math.random()*0.4);
+    const jitter = (Math.random()-0.5) * THRUST * 0.35;
+    vel.x += dx*mag + (dx===0 ? jitter : 0);
+    vel.y += dy*mag + (dy===0 ? jitter : 0);
+  });
+
+  /* ---------------- MODULE 2: TELEMETRY ---------------- */
+  const CODES = ['SYS_01','SYS_02','SYS_03','SYS_04','H2O_CORE','N2_VENT','O2_LEVEL','PR_VALVE','PWR_BUS_A','PWR_BUS_B','CO2_SCRUB','THRM_CTRL','GYRO_X','GYRO_Y','CABIN_P'];
+  const feed = $('telemetryFeed');
+  let telStats = { flagged:0, missed:0, false:0 };
+  let pending = null; // {el, timeoutId}
+
+  function paintTelStats(){
+    $('t-flagged').textContent = telStats.flagged;
+    $('t-missed').textContent = telStats.missed;
+    $('t-false').textContent = telStats.false;
+    paintFooter();
+  }
+
+  function addTelemetryLine(){
+    const code = pick(CODES);
+    const value = (60+Math.random()*60).toFixed(1);
+    const isAberrant = Math.random() < 0.09;
+    const row = document.createElement('div');
+    row.className = 'feed-line ' + (isAberrant?'aberrant':'nominal');
+    const statusTxt = isAberrant ? `${pick(['OVER','UNDER','FAULT','BREACH'])} (ABERRANT)` : `(${pick(['NOMINAL','STABLE'])})`;
+    row.innerHTML = `<span class="code">${code}</span><span class="val">${value}</span><span class="stat">${statusTxt}</span>`;
+    feed.appendChild(row);
+    while(feed.children.length > 9) feed.removeChild(feed.firstChild);
+
+    if(isAberrant){
+      if(pending) finalizePending(false); // a prior unflagged anomaly expires silently if overwritten
+      const timeoutId = setTimeout(()=>{ finalizePending(false); }, 1700);
+      pending = { el: row, timeoutId, resolved:false };
+    }
+  }
+  function finalizePending(viaF1){
+    if(!pending || pending.resolved) return;
+    pending.resolved = true;
+    clearTimeout(pending.timeoutId);
+    if(viaF1){ telStats.flagged++; pending.el.classList.add('flagged'); }
+    else { telStats.missed++; }
+    paintTelStats();
+    pending = null;
+  }
+  function handleF1(){
+    if(pending && !pending.resolved){ finalizePending(true); }
+    else { telStats.false++; paintTelStats(); }
+  }
+  for(let i=0;i<5;i++) addTelemetryLine(); // seed feed pre-start
+
+  /* ---------------- MODULE 3: ESOP ---------------- */
+  const stimIcon = $('stimIcon');
+  const ring = $('ringCircle');
+  const CIRC = 2*Math.PI*40;
+  ring.setAttribute('stroke-dasharray', CIRC.toFixed(1));
+  ring.style.setProperty('--circ', CIRC.toFixed(1));
+
+  const ICONS = {
+    triangle: `<svg width="54" height="54" viewBox="0 0 54 54"><polygon points="27,8 47,46 7,46" fill="var(--green)"/></svg>`,
+    chevron:  `<svg width="54" height="54" viewBox="0 0 54 54"><path d="M14,40 L30,27 L14,14" stroke="var(--blue)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M28,40 L44,27 L28,14" stroke="var(--blue)" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/></svg>`,
+    circle:   `<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="19" fill="var(--red)"/></svg>`,
+    diamond:  `<svg width="54" height="54" viewBox="0 0 54 54"><rect x="12" y="12" width="30" height="30" fill="var(--amber)" transform="rotate(45 27 27)"/></svg>`,
+    standby:  `<svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="18" fill="none" stroke="var(--text-faint)" stroke-width="2" stroke-dasharray="4 4"/></svg>`
+  };
+  const RING_COLOR = { triangle:'var(--green)', chevron:'var(--blue)', circle:'var(--red)', diamond:'var(--amber)' };
+  const CUE = { triangle:'FLIGHT VECTOR', chevron:'FLIGHT VECTOR', circle:'PRESSURE RECHARGE', diamond:'PRESSURE RECHARGE' };
+
+  let esopStats = { hits:0, miss:0, falseAlarms:0, inhib:0, rtSum:0, rtCount:0 };
+  let trial = null;
+
+  function paintEsopStats(){
+    $('s-hits').textContent = esopStats.hits;
+    $('s-miss').textContent = esopStats.miss;
+    $('s-false').textContent = esopStats.falseAlarms;
+    $('s-inhib').textContent = esopStats.inhib;
+    $('s-rt').textContent = esopStats.rtCount ? Math.round(esopStats.rtSum/esopStats.rtCount)+' ms' : '— ms';
+    paintFooter();
+  }
+
+  function flashFeedback(text, color){
+    const el = $('spaceFeedback');
+    el.textContent = text;
+    el.style.color = color;
+    el.style.opacity = '1';
+    clearTimeout(flashFeedback._t);
+    flashFeedback._t = setTimeout(()=>{ el.style.opacity='0'; }, 420);
+  }
+
+  function finalizeTrial(t){
+    if(!t || t.resolved) return;
+    t.resolved = true;
+    if(t.type==='go'){ esopStats.miss++; } else { esopStats.inhib++; }
+    paintEsopStats();
+  }
+
+  function revertToStandby(){
+    if(!running) return;
+    stimIcon.innerHTML = ICONS.standby;
+    $('cueText').textContent = '';
+    ring.style.stroke = 'var(--text-faint)';
+  }
+
+  function startTrial(){
+    // safety net — should already be resolved by its own 600ms timeout
+    if(trial){ if(trial.finalizeTimeout) clearTimeout(trial.finalizeTimeout); finalizeTrial(trial); }
+
+    const isGo = Math.random() < 0.75;
+    const subtype = isGo ? pick(['triangle','chevron']) : pick(['circle','diamond']);
+    trial = { type:isGo?'go':'nogo', subtype, onset:performance.now(), resolved:false, finalizeTimeout:null };
+
+    stimIcon.innerHTML = ICONS[subtype];
+    $('cueText').textContent = CUE[subtype];
+    ring.style.stroke = RING_COLOR[subtype];
+    ring.style.animation = 'none';
+    void ring.offsetWidth;
+    ring.style.animation = 'ringDrain 0.6s linear forwards';
+
+    trial.finalizeTimeout = setTimeout(()=>{
+      finalizeTrial(trial);
+      revertToStandby();
+    }, 600);
+  }
+
+  function handleSpace(){
+    if(!running || !trial || trial.resolved) return;
+    const rt = performance.now() - trial.onset;
+    trial.resolved = true;
+    if(trial.finalizeTimeout) clearTimeout(trial.finalizeTimeout);
+    if(trial.type==='go'){
+      esopStats.hits++; esopStats.rtSum+=rt; esopStats.rtCount++;
+      flashFeedback('HIT  +'+Math.round(rt)+'ms','var(--green)');
+    } else {
+      esopStats.falseAlarms++;
+      flashFeedback('FALSE ALARM','var(--red)');
+    }
+    paintEsopStats();
+  }
+
+  document.addEventListener('keydown', e=>{
+    if(e.code==='Enter' || e.code==='Tab'){ e.preventDefault(); if(running) handleF1(); }
+    if(e.code==='Space'){ e.preventDefault(); handleSpace(); }
+  });
+
+  /* dynamic keyframes for ring drain (uses element's --circ custom prop) */
+  const styleSheet = document.createElement('style');
+  styleSheet.textContent = `@keyframes ringDrain{ from{stroke-dashoffset:0;} to{stroke-dashoffset:${CIRC.toFixed(1)};} }`;
+  document.head.appendChild(styleSheet);
+
+  /* ---------------- FOOTER / COMPOSITE ---------------- */
+  function paintFooter(){
+    const telTotal = telStats.flagged+telStats.missed+telStats.false;
+    const telAcc = telTotal ? Math.round(telStats.flagged/telTotal*100) : null;
+    const esopTotal = esopStats.hits+esopStats.miss+esopStats.falseAlarms+esopStats.inhib;
+    const esopAcc = esopTotal ? Math.round((esopStats.hits+esopStats.inhib)/esopTotal*100) : null;
+    $('footTelAcc').textContent = telAcc===null ? '—' : telAcc+'%';
+    $('footEsopAcc').textContent = esopAcc===null ? '—' : esopAcc+'%';
+    if(telAcc!==null && esopAcc!==null){
+      $('footComposite').textContent = Math.round((telAcc+esopAcc)/2)+'%';
+    } else {
+      $('footComposite').textContent = '—';
+    }
+  }
+
+  /* ---------------- START / PAUSE / RESET ---------------- */
+  const startBtn = $('startBtn'), pauseBtn = $('pauseBtn'), resetBtn = $('resetBtn');
+  const recDot = $('recDot');
+
+  function start(){
+    if(running) return;
+    running = true;
+    timers.clock = setInterval(tickClock, 1000);
+    timers.tel = setInterval(addTelemetryLine, 500);
+    timers.esop = setInterval(startTrial, 800);
+    startTrial();
+    requestAnimationFrame(tickDocking);
+    recDot.classList.add('live');
+    $('statusText').textContent = 'TASK ACTIVE';
+    startBtn.disabled = true; pauseBtn.disabled = false;
+  }
+  function pause(){
+    if(!running) return;
+    running = false;
+    Object.values(timers).forEach(clearInterval);
+    timers = {};
+    if(trial && trial.finalizeTimeout) clearTimeout(trial.finalizeTimeout);
+    recDot.classList.remove('live');
+    $('statusText').textContent = 'PAUSED';
+    startBtn.disabled = false; pauseBtn.disabled = true;
+  }
+  function reset(){
+    pause();
+    blockIndex=0; blockTimeLeft=BLOCK_SECONDS; sessionElapsed=0; renderClocks();
+    telStats = {flagged:0,missed:0,false:0}; paintTelStats();
+    esopStats = {hits:0,miss:0,falseAlarms:0,inhib:0,rtSum:0,rtCount:0}; paintEsopStats();
+    feed.innerHTML=''; pending=null;
+    for(let i=0;i<5;i++) addTelemetryLine();
+    randomizePosition();
+    capsuleGroup.setAttribute('transform', `translate(${(115+pos.x).toFixed(1)},${(115+pos.y).toFixed(1)})`);
+    velVector.setAttribute('x2', 0); velVector.setAttribute('y2', 0);
+    paintDocking();
+    trial=null;
+    stimIcon.innerHTML = ICONS.standby;
+    $('cueText').textContent = 'STANDBY';
+    ring.style.stroke = 'var(--text-faint)';
+    ring.style.animation = 'none';
+    $('statusText').textContent = 'STANDBY';
+    paintFooter();
+  }
+
+  startBtn.addEventListener('click', start);
+  pauseBtn.addEventListener('click', pause);
+  resetBtn.addEventListener('click', reset);
+
+  stimIcon.innerHTML = ICONS.standby;
+  paintTelStats();
+  paintEsopStats();
+  setTimeout(start, 650);
+})();
+</script>
+</body>
+</html>
